@@ -8,16 +8,20 @@ executable plus a `service` block.
 
 ## Install
 
+Vole hosts this tap on its own forge, not GitHub, so Homebrew has to be told the
+clone URL rather than guessing GitHub. The `rodent-software/vole` name is just the
+label the tap installs under; the URL is where it is actually cloned from:
+
 ```sh
-brew tap rodent-software/homebrew-tap
+brew tap rodent-software/vole https://rodent.software/homebrew-tap.git
 brew install vole
 brew services start vole
 ```
 
-Replace `rodent-software/homebrew-tap` with the tap's clone URL if you are
-serving it from your own instance. The formula installs `vole` from the release's
-own `vole-darwin-arm64` (Apple Silicon) or `vole-darwin-amd64` (Intel) artifact,
-pinned against that release's `SHA256SUMS`.
+Serving the tap from your own instance? Replace the URL with that instance's
+public clone URL (`https://<host>/homebrew-tap.git`). The formula installs `vole`
+from the release's own `vole-darwin-arm64` (Apple Silicon) or `vole-darwin-amd64`
+(Intel) artifact, pinned against that release's `SHA256SUMS`.
 
 `brew upgrade vole` replaces the binary when the tap is bumped.
 
