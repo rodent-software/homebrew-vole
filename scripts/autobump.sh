@@ -1,29 +1,39 @@
 #! /bin/sh
-# Refresh Formula/vole.rb to a published Vole release.
+# Refresh one project's formula to a published release.
 #
+# This is a shared tap: every Rodent Software project ships its formula here.
 # The formula's version and checksums must agree with the release's own
-# SHA256SUMS. This script reads that list for a tag, verifies each darwin asset
-# against it, and rewrites the version and the two checksums in the formula. It
-# refuses to write a checksum that does not match the downloaded asset, so a bad
-# release or a typo fails the bump rather than the install.
+# SHA256SUMS, so this script reads that list for a tag, verifies each darwin
+# asset against it, and rewrites the version and the two checksums in the
+# formula. It refuses to write a checksum that does not match the downloaded
+# asset, so a bad release or a typo fails the bump rather than the install.
 #
 # Usage:
-#   scripts/autobump.sh            # the newest tag reachable from the homepage
-#   scripts/autobump.sh v0.2.0     # a specific tag
+#   scripts/autobump.sh vole              # the newest tag reachable from the homepage
+#   scripts/autobump.sh vole v0.2.0       # a specific tag
 #
-# It only edits Formula/vole.rb; commit and push are the caller's job.
+# It only edits Formula/<project>.rb; commit and push are the caller's job.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
 
-BASE_URL=${VOLE_BASE_URL:-https://rodent.software/vole}
-FORMULA=Formula/vole.rb
+project=${1:?usage: scripts/autobump.sh <project> [<tag>]}
+tag=${2:-}
+
+# A project's homepage is https://rodent.software/<project>, its release assets
+# are <project>-darwin-arm64 and <project>-darwin-amd64, and its formula is
+# Formula/<project>.rb. Projects whose asset names or URL differ can override
+# BASE_URL with the full project root (no trailing slash).
+BASE_URL=${BASE_URL:-https://rodent.software/$project}
+FORMULA=Formula/$project.rb
 
 fail() {
 	printf 'autobump: %s\n' "$*" >&2
 	exit 1
 }
+
+[ -f "$FORMULA" ] || fail "no formula for $project at $FORMULA"
 
 sha256() {
 	if command -v sha256sum >/dev/null 2>&1; then
@@ -39,13 +49,12 @@ curl_with_retry() {
 	curl -fsSL --retry 3 --retry-delay 1 "$@"
 }
 
-tag=${1:-}
 if [ -z "$tag" ]; then
-	# The homepage names the current stable release. This is a discovery step, so
-	# a release page that moves does not brick a manual bump: say so and stop.
+	# The project homepage names its current stable release. This is a discovery
+	# step, so a page that moves does not brick a manual bump: say so and stop.
 	tag=$(curl_with_retry "$BASE_URL" | sed -n 's|.*/releases/v\?\([0-9][^/" ]*\).*|\1|p' | head -n 1)
 	[ -n "$tag" ] || fail "no release tag found on $BASE_URL; pass one explicitly"
-	printf 'autobump: using latest release %s\n' "$tag"
+	printf 'autobump: %s: using latest release %s\n' "$project" "$tag"
 fi
 
 sums=$(mktemp)
@@ -57,10 +66,10 @@ curl_with_retry "$BASE_URL/releases/$tag/artifacts/SHA256SUMS" -o "$sums" ||
 # Extract the two darwin checksums, then prove each by downloading the asset and
 # hashing it. A release that serves a different binary than its SUMS advertises
 # must stop the bump here.
-arm_sha=$(awk '$2 == "vole-darwin-arm64" {print $1}' "$sums")
-amd_sha=$(awk '$2 == "vole-darwin-amd64" {print $1}' "$sums")
-[ -n "$arm_sha" ] || fail "SHA256SUMS for $tag has no vole-darwin-arm64 entry"
-[ -n "$amd_sha" ] || fail "SHA256SUMS for $tag has no vole-darwin-amd64 entry"
+arm_sha=$(awk -v a="$project-darwin-arm64" '$2 == a {print $1}' "$sums")
+amd_sha=$(awk -v a="$project-darwin-amd64" '$2 == a {print $1}' "$sums")
+[ -n "$arm_sha" ] || fail "SHA256SUMS for $tag has no $project-darwin-arm64 entry"
+[ -n "$amd_sha" ] || fail "SHA256SUMS for $tag has no $project-darwin-amd64 entry"
 
 verify() { # asset checksum
 	curl_with_retry "$BASE_URL/releases/$tag/artifacts/$1" -o "${sums}.dl" ||
@@ -69,12 +78,12 @@ verify() { # asset checksum
 	[ "$got" = "$2" ] || fail "$1 does not match SHA256SUMS (got $got, want $2)"
 }
 
-verify vole-darwin-arm64 "$arm_sha"
-verify vole-darwin-amd64 "$amd_sha"
+verify "$project-darwin-arm64" "$arm_sha"
+verify "$project-darwin-amd64" "$amd_sha"
 
 version=${tag#v}
 
-# Rewrite the version and the two checksums. The formula orders its sha256 lines
+# Rewrite the version and the two checksums. Each formula orders its sha256 lines
 # arm64 first (inside on_arm), then amd64 (inside on_intel), so each can be
 # addressed by position without depending on the Ruby quoting around it.
 python3 - "$FORMULA" "$version" "$arm_sha" "$amd_sha" <<'PY'
@@ -101,6 +110,6 @@ with open(path, 'w') as f:
     f.writelines(out)
 PY
 
-printf 'autobump: wrote Formula/vole.rb for %s (version %s)\n' "$tag" "$version"
+printf 'autobump: wrote %s for %s (version %s)\n' "$FORMULA" "$tag" "$version"
 printf 'autobump: arm64 %s\n' "$arm_sha"
 printf 'autobump: amd64 %s\n' "$amd_sha"
