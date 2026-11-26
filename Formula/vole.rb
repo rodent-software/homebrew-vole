@@ -19,11 +19,11 @@ class Vole < Formula
 
   depends_on "git"
 
-  # The macOS binaries are cross-compiled on Linux and attached to each release
-  # under releases/<tag>/artifacts/, covered by that release's SHA256SUMS. The
-  # checksums below are pinned against that list; the autobump script refreshes
-  # them (and the version) when a new release is published, and fails rather than
-  # ship a checksum that does not match the downloaded asset.
+  # The binaries are cross-compiled and attached to each release under
+  # releases/<tag>/artifacts/, covered by that release's SHA256SUMS. The checksums
+  # below are pinned against that list; the autobump script refreshes them (and
+  # the version) when a new release is published, and fails rather than ship a
+  # checksum that does not match the downloaded asset.
   on_macos do
     on_arm do
       url "https://rodent.software/vole/releases/v#{version}/artifacts/vole-darwin-arm64"
@@ -35,9 +35,21 @@ class Vole < Formula
     end
   end
 
+  on_linux do
+    on_arm do
+      url "https://rodent.software/vole/releases/v#{version}/artifacts/vole-linux-arm64"
+      sha256 "980e8dfd779bddf002322ceeed2a449352ddb67f6050649503fb1f631e4df828"
+    end
+    on_intel do
+      url "https://rodent.software/vole/releases/v#{version}/artifacts/vole-linux-amd64"
+      sha256 "58a0ec3f043c5ddb77704b29f54f8cbb995392d64c696b92accfc31c68e7a8a5"
+    end
+  end
+
   def install
+    os = OS.mac? ? "darwin" : "linux"
     arch = Hardware::CPU.arm? ? "arm64" : "amd64"
-    bin.install "vole-darwin-#{arch}" => "vole"
+    bin.install "vole-#{os}-#{arch}" => "vole"
   end
 
   # brew services start vole runs the forge in the background. A LaunchAgent

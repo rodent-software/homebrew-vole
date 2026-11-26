@@ -3,16 +3,18 @@
 #
 # This is a shared tap: every Rodent Software project ships its formula here.
 # The formula's version and checksums must agree with the release's own
-# SHA256SUMS, so this script reads that list for a tag, verifies each darwin
-# asset against it, and rewrites the version and the two checksums in the
-# formula. It refuses to write a checksum that does not match the downloaded
-# asset, so a bad release or a typo fails the bump rather than the install.
+# SHA256SUMS, so this script reads that list for a tag, verifies each asset the
+# formula names against it, and rewrites the version and checksums. It refuses to
+# write a checksum that does not match the downloaded asset, so a bad release or
+# a typo fails the bump rather than the install.
 #
 # Usage:
 #   scripts/autobump.sh vole              # the newest tag reachable from the homepage
 #   scripts/autobump.sh vole v0.2.0       # a specific tag
 #
-# It only edits Formula/<project>.rb; commit and push are the caller's job.
+# It only edits Formula/<project>.rb; commit and push are the caller's job. The
+# asset set is read from the formula's own `url` lines, so a macOS-only project
+# works the same as one that also ships Linux binaries.
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
@@ -21,10 +23,9 @@ cd "$ROOT"
 project=${1:?usage: scripts/autobump.sh <project> [<tag>]}
 tag=${2:-}
 
-# A project's homepage is https://rodent.software/<project>, its release assets
-# are <project>-darwin-arm64 and <project>-darwin-amd64, and its formula is
-# Formula/<project>.rb. Projects whose asset names or URL differ can override
-# BASE_URL with the full project root (no trailing slash).
+# A project's homepage is https://rodent.software/<project>, and its formula is
+# Formula/<project>.rb. Projects whose URL differs can override BASE_URL with the
+# full project root (no trailing slash).
 BASE_URL=${BASE_URL:-https://rodent.software/$project}
 FORMULA=Formula/$project.rb
 
@@ -49,6 +50,12 @@ curl_with_retry() {
 	curl -fsSL --retry 3 --retry-delay 1 "$@"
 }
 
+# The formula carries one `url` line per asset and one `sha256` line per asset,
+# in the same order. Read the asset names from the URL basenames so a project
+# that ships only macOS, or one that adds another platform, needs no change here.
+assets=$(sed -n 's|.*artifacts/\([^"/][^"]*\)\".*|\1|p' "$FORMULA")
+[ -n "$assets" ] || fail "$FORMULA has no artifact url lines"
+
 if [ -z "$tag" ]; then
 	# The project homepage names its current stable release. This is a discovery
 	# step, so a page that moves does not brick a manual bump: say so and stop.
@@ -63,32 +70,33 @@ trap 'rm -f "$sums" "${sums}.dl"' 0
 curl_with_retry "$BASE_URL/releases/$tag/artifacts/SHA256SUMS" -o "$sums" ||
 	fail "cannot read SHA256SUMS for $tag"
 
-# Extract the two darwin checksums, then prove each by downloading the asset and
-# hashing it. A release that serves a different binary than its SUMS advertises
-# must stop the bump here.
-arm_sha=$(awk -v a="$project-darwin-arm64" '$2 == a {print $1}' "$sums")
-amd_sha=$(awk -v a="$project-darwin-amd64" '$2 == a {print $1}' "$sums")
-[ -n "$arm_sha" ] || fail "SHA256SUMS for $tag has no $project-darwin-arm64 entry"
-[ -n "$amd_sha" ] || fail "SHA256SUMS for $tag has no $project-darwin-amd64 entry"
-
-verify() { # asset checksum
-	curl_with_retry "$BASE_URL/releases/$tag/artifacts/$1" -o "${sums}.dl" ||
-		fail "cannot download $1 for $tag"
+verify() { # asset
+	name=$1
+	checksum=$(awk -v a="$name" '$2 == a {print $1}' "$sums")
+	[ -n "$checksum" ] || fail "SHA256SUMS for $tag has no $name entry"
+	curl_with_retry "$BASE_URL/releases/$tag/artifacts/$name" -o "${sums}.dl" ||
+		fail "cannot download $name for $tag"
 	got=$(sha256 "${sums}.dl")
-	[ "$got" = "$2" ] || fail "$1 does not match SHA256SUMS (got $got, want $2)"
+	[ "$got" = "$checksum" ] || fail "$name does not match SHA256SUMS (got $got, want $checksum)"
+	printf '%s\n' "$checksum"
 }
 
-verify "$project-darwin-arm64" "$arm_sha"
-verify "$project-darwin-amd64" "$amd_sha"
+# Verify every asset and collect its checksum in formula order.
+checksums=""
+for asset in $assets; do
+	sha_line=$(verify "$asset")
+	checksums="$checksums $sha_line"
+done
 
 version=${tag#v}
 
-# Rewrite the version and the two checksums. Each formula orders its sha256 lines
-# arm64 first (inside on_arm), then amd64 (inside on_intel), so each can be
-# addressed by position without depending on the Ruby quoting around it.
-python3 - "$FORMULA" "$version" "$arm_sha" "$amd_sha" <<'PY'
+# Rewrite the version and the checksums in the formula, preserving the order the
+# `sha256` lines already appear in (which matches the `url` order).
+python3 - "$FORMULA" "$version" $checksums <<'PY'
 import re, sys
-path, version, arm, amd = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+path = sys.argv[1]
+version = sys.argv[2]
+checksums = sys.argv[3:]
 with open(path) as f:
     lines = f.readlines()
 
@@ -100,16 +108,17 @@ for line in lines:
     if mv:
         out.append(f'{mv.group(1)}version "{version}"\n')
     elif ms:
+        sha = checksums[sha_index]
         sha_index += 1
-        sha = arm if sha_index == 1 else amd
         out.append(f'{ms.group(1)}sha256 "{sha}"\n')
     else:
         out.append(line)
+
+if sha_index != len(checksums):
+    sys.exit(f'formula has {sha_index} sha256 lines but {len(checksums)} assets were verified')
 
 with open(path, 'w') as f:
     f.writelines(out)
 PY
 
 printf 'autobump: wrote %s for %s (version %s)\n' "$FORMULA" "$tag" "$version"
-printf 'autobump: arm64 %s\n' "$arm_sha"
-printf 'autobump: amd64 %s\n' "$amd_sha"

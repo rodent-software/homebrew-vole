@@ -11,12 +11,13 @@ Software tool.
 ## Install
 
 The tap is hosted on the Rodent Software forge, not GitHub, so Homebrew has to
-be told the clone URL rather than guessing GitHub. The `rodent-software/vole`
-name is just the label the tap installs under; the URL is where it is actually
+be told the clone URL rather than guessing GitHub. The `rodent-software/homebrew-tap`
+name is just the label the tap installs under (the org plus "homebrew-tap", the
+same convention other multi-project taps use); the URL is where it is actually
 cloned from:
 
 ```sh
-brew tap rodent-software/vole https://rodent.software/homebrew-tap.git
+brew tap rodent-software/homebrew-tap https://rodent.software/homebrew-tap.git
 brew install vole
 brew services start vole
 ```
