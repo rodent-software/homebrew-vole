@@ -42,10 +42,11 @@ cannot bind a privileged port, so the forge listens on the default unprivileged
 SSH (`127.0.0.1:2222`) and HTTP (`127.0.0.1:8080`) addresses. Put the
 [system sshd in front of Vole](https://rodent.software/vole/deploy/#put-sshd-in-front-of-vole)
 for a portless clone URL, or use
-[socket activation](https://rodent.software/vole/deploy/) for HTTPS on 443.
-A LaunchAgent stops when the user logs out; a machine-wide LaunchDaemon is a
-separate install described in the
-[macOS deployment guide](https://rodent.software/vole/deploy/macos/#run-as-a-launchdaemon).
+[socket activation](https://rodent.software/vole/deploy/macos/#serve-https-with-socket-activation)
+for HTTPS on 443. A LaunchAgent stops when the user logs out; a machine-wide
+LaunchDaemon is a separate install described in the
+[macOS deployment guide](https://rodent.software/vole/deploy/macos/#run-as-a-launchdaemon). The
+socket-activation plist ships at `share/launchd/software.rodent.vole.plist`.
 
 ## Bumping a release
 

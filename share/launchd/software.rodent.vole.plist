@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Machine-wide Vole service that owns ports 80 and 443 for automatic HTTPS.
+
+  launchd opens the two sockets as root and hands their descriptors to `vole
+  serve`, which runs as the unprivileged _vole account. The Sockets dict below
+  is the socket-activation contract: the entries arrive as inherited descriptors
+  in the order listed (HTTP first, then HTTPS), the same two-fd contract `vole
+  serve` reads under systemd's LISTEN_FDS.
+
+  Install it at /Library/LaunchDaemons/software.rodent.vole.plist, after
+  creating the _vole account and /opt/homebrew/etc/vole/vole.toml with:
+      https_addr = ":443"
+      http_addr  = ":80"
+  and an acme_email / acme_domains. Load it with:
+      sudo launchctl bootstrap system /Library/LaunchDaemons/software.rodent.vole.plist
+
+  On an Intel Mac the prefix is /usr/local instead of /opt/homebrew.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>software.rodent.vole</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/vole</string>
+    <string>serve</string>
+    <string>--config</string>
+    <string>/opt/homebrew/etc/vole/vole.toml</string>
+  </array>
+
+  <key>UserName</key>
+  <string>_vole</string>
+  <key>GroupName</key>
+  <string>_vole</string>
+
+  <key>Sockets</key>
+  <dict>
+    <!-- HTTP, the entry serve reads first for the challenge + redirect listener. -->
+    <key>Listeners</key>
+    <dict>
+      <key>SockServiceName</key>
+      <string>http</string>
+      <key>SockType</key>
+      <string>stream</string>
+    </dict>
+    <!-- HTTPS, the entry serve reads second for the TLS listener. -->
+    <key>Https</key>
+    <dict>
+      <key>SockServiceName</key>
+      <string>https</string>
+      <key>SockType</key>
+      <string>stream</string>
+    </dict>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>/var/log/vole.log</string>
+  <key>StandardErrorPath</key>
+  <string>/var/log/vole.log</string>
+
+  <key>ThrottleInterval</key>
+  <integer>5</integer>
+</dict>
+</plist>
