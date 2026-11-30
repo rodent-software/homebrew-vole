@@ -44,7 +44,8 @@ SSH (`127.0.0.1:2222`) and HTTP (`127.0.0.1:8080`) addresses. Put the
 for a portless clone URL, or use
 [socket activation](https://rodent.software/vole/deploy/) for HTTPS on 443.
 A LaunchAgent stops when the user logs out; a machine-wide LaunchDaemon is a
-separate install described in the deployment docs.
+separate install described in the
+[macOS deployment guide](https://rodent.software/vole/deploy/macos/#run-as-a-launchdaemon).
 
 ## Bumping a release
 
