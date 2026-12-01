@@ -9,7 +9,7 @@
 class Vole < Formula
   desc "Forge that lives in your Git repository"
   homepage "https://rodent.software/vole"
-  version "0.2.0"
+  version "0.1.0-rc4"
   license "Apache-2.0"
 
   livecheck do
@@ -27,22 +27,22 @@ class Vole < Formula
   on_macos do
     on_arm do
       url "https://rodent.software/vole/releases/v#{version}/artifacts/vole-darwin-arm64"
-      sha256 "4d0a6211885bece9249a0dbe47b0c61121758cf70f447044a504cfb975d255df"
+      sha256 "b4645b1e177f5cb0957c11aa3dc0b4de6f92cad6ff00390fc81d360ee8da3f5b"
     end
     on_intel do
       url "https://rodent.software/vole/releases/v#{version}/artifacts/vole-darwin-amd64"
-      sha256 "7bf370f0ac4c97c17c47a8198a22a7048a67ba8b4f6ed5fabaafad1edb66621d"
+      sha256 "4014b6b58dc01e6b85802b2551ab10ad61d73a85af52a7598930692c82d44f84"
     end
   end
 
   on_linux do
     on_arm do
       url "https://rodent.software/vole/releases/v#{version}/artifacts/vole-linux-arm64"
-      sha256 "980e8dfd779bddf002322ceeed2a449352ddb67f6050649503fb1f631e4df828"
+      sha256 "5c11bd2504d8170eff2de245991693f6cc2b6eddd51abd4dfa276f17b457c794"
     end
     on_intel do
       url "https://rodent.software/vole/releases/v#{version}/artifacts/vole-linux-amd64"
-      sha256 "58a0ec3f043c5ddb77704b29f54f8cbb995392d64c696b92accfc31c68e7a8a5"
+      sha256 "baa12605e69ddf5a279b83f6a067c11fcd0bc6d262215af931329f61ef6cbb20"
     end
   end
 
