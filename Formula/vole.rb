@@ -12,9 +12,13 @@ class Vole < Formula
   version "0.1.0-rc4"
   license "Apache-2.0"
 
+  # Release links on the homepage look like <a href="/vole/releases/v0.1.0-rc4">
+  # — no trailing slash, and pre-releases carry a -rcN suffix. The version group
+  # has to admit both, or livecheck finds nothing (and, if it matched only the
+  # numeric part, it would offer 0.1.0 over the pinned 0.1.0-rc4 forever).
   livecheck do
     url :homepage
-    regex(%r{href=["']?[^"' >]*?/releases/v?(\d+(?:\.\d+)+)/}i)
+    regex(%r{href=["']?[^"' >]*?/releases/v?(\d+(?:\.\d+)+(?:-[0-9a-z][0-9a-z.]*)?)["' >/]}i)
   end
 
   depends_on "git"

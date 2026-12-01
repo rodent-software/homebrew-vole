@@ -59,7 +59,14 @@ assets=$(sed -n 's|.*artifacts/\([^"/][^"]*\)\".*|\1|p' "$FORMULA")
 if [ -z "$tag" ]; then
 	# The project homepage names its current stable release. This is a discovery
 	# step, so a page that moves does not brick a manual bump: say so and stop.
-	tag=$(curl_with_retry "$BASE_URL" | sed -n 's|.*/releases/v\?\([0-9][^/" ]*\).*|\1|p' | head -n 1)
+	# `v\?` is a GNU extension: BSD sed (macOS's /bin/sed) has no `\?`, matches
+	# nothing, and the script stopped with "no release tag found" on a Mac. The
+	# BRE interval `\{0,1\}` means the same thing portably.
+	#
+	# The `v` stays inside the capture on purpose: the tag is used verbatim to
+	# build the artifact URL (/releases/<tag>/artifacts/...), and only `version`
+	# drops the prefix. Capturing the bare number sent that URL to a 404.
+	tag=$(curl_with_retry "$BASE_URL" | sed -n 's|.*/releases/\(v\{0,1\}[0-9][^/" ]*\).*|\1|p' | head -n 1)
 	[ -n "$tag" ] || fail "no release tag found on $BASE_URL; pass one explicitly"
 	printf 'autobump: %s: using latest release %s\n' "$project" "$tag"
 fi
