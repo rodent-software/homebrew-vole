@@ -1,86 +1,121 @@
-# Rodent Software Homebrew tap
+# Rodent Software Homebrew Tap
 
-A [Homebrew](https://brew.sh) tap for Rodent Software projects. Each project
-ships one formula here, so a single tap installs and upgrades every Rodent
-Software tool.
+This repository provides [Homebrew](https://brew.sh) formulae for Rodent
+Software projects. Formulae install the same prebuilt binaries published with
+each project release and verify them against pinned SHA-256 checksums.
 
-| Project | Formula | Description |
-|---|---|---|
-| [Vole](https://rodent.software/vole) | `vole` | A forge that lives in your Git repository |
+## Available formulae
 
-## Install
+| Formula | Project | Description |
+| --- | --- | --- |
+| `vole` | [Vole](https://rodent.software/vole) | A forge that lives in your Git repository |
 
-The tap is hosted on the Rodent Software forge, not GitHub, so Homebrew has to
-be told the clone URL rather than guessing GitHub. The `rodent-software/homebrew-tap`
-name is just the label the tap installs under (the org plus "homebrew-tap", the
-same convention other multi-project taps use); the URL is where it is actually
-cloned from:
+Vole supports macOS and Linux on ARM64 and Intel (x86_64) systems.
+
+## Installation
+
+Install [Homebrew](https://brew.sh), then add the tap. The explicit Git URL is
+required because this repository is hosted on the Rodent Software forge rather
+than GitHub:
 
 ```sh
 brew tap rodent-software/homebrew-tap https://rodent.software/homebrew-tap.git
-brew install vole
+```
+
+You only need to add the tap once. Install Vole with its fully qualified
+formula name:
+
+```sh
+brew install rodent-software/homebrew-tap/vole
+```
+
+For other formulae, replace `vole` with a name from the table above. To use a
+mirror or a self-hosted copy of the tap, replace the clone URL in the `brew
+tap` command with its public Git URL.
+
+## Upgrading
+
+Update the tap and upgrade an installed formula with:
+
+```sh
+brew update
+brew upgrade vole
+```
+
+## Running Vole
+
+The `vole` executable provides the server, command-line client, and CI runner.
+To run the forge as a background service:
+
+```sh
 brew services start vole
 ```
 
-After tapping once, install any other project with `brew install <project>`
-(`rack` when it ships a formula, for example). Each formula installs the
-standalone macOS binary its project's release already builds, pinned against
-that release's `SHA256SUMS`.
-
-Serving the tap from your own instance? Replace the URL with that instance's
-public clone URL (`https://<host>/homebrew-tap.git`).
-
-`brew upgrade <project>` replaces the binary when the tap is bumped.
-
-## Project notes
-
-### Vole
-
-The `vole` binary is the server, the CLI, and the CI runner in one, so
-`brew services start vole` runs `vole serve` as a LaunchAgent. A LaunchAgent
-cannot bind a privileged port, so the forge listens on the default unprivileged
-SSH (`127.0.0.1:2222`) and HTTP (`127.0.0.1:8080`) addresses. Put the
-[system sshd in front of Vole](https://rodent.software/vole/deploy/#put-sshd-in-front-of-vole)
-for a portless clone URL, or use
-[socket activation](https://rodent.software/vole/deploy/macos/#serve-https-with-socket-activation)
-for HTTPS on 443. A LaunchAgent stops when the user logs out; a machine-wide
-LaunchDaemon is a separate install described in the
-[macOS deployment guide](https://rodent.software/vole/deploy/macos/#run-as-a-launchdaemon). The
-socket-activation plist ships at `share/launchd/software.rodent.vole.plist`.
-
-## Bumping a release
-
-Each `Formula/<project>.rb` pins one release at a time: its `version` and the two
-`sha256` values must agree with that release's `SHA256SUMS`. To move a project to
-a new release:
+The service runs `vole serve` and writes its output to Homebrew's Vole log.
+Stop it with:
 
 ```sh
-scripts/autobump.sh vole              # the newest release
-scripts/autobump.sh vole v0.2.0       # a specific tag
-git diff                              # review the version and checksums
-git commit -am "Bump vole to v0.2.0" && git push
+brew services stop vole
 ```
 
-`autobump.sh` takes the project name, reads that release's `SHA256SUMS`,
-downloads each darwin asset, and refuses to write a checksum that does not match
-what it downloaded. A release whose `SHA256SUMS` disagrees with its artifacts
-fails the bump, so it can never fail an install. The script only edits the
-formula; committing and pushing are yours, so a bot never writes to the tap on
-its own.
+On macOS, `brew services` runs Vole as a per-user LaunchAgent. It listens on
+`127.0.0.1:2222` for SSH and `127.0.0.1:8080` for HTTP, and stops when the user
+logs out. For public SSH clone URLs, HTTPS with socket activation, and a
+machine-wide LaunchDaemon, see the
+[Vole macOS deployment guide](https://rodent.software/vole/deploy/macos/).
+The socket-activation property list is included in this repository at
+[`share/launchd/software.rodent.vole.plist`](share/launchd/software.rodent.vole.plist).
 
-## Adding a project
+## Uninstalling
 
-- Drop its formula at `Formula/<project>.rb`.
-- Make sure its release publishes `<project>-darwin-arm64` and
-  `<project>-darwin-amd64` artifacts plus a `SHA256SUMS` under
-  `releases/<tag>/artifacts/`, and that its homepage is
-  `https://rodent.software/<project>`.
-- Add a row to the table above. `scripts/autobump.sh <project>` then keeps it
-  current.
+Stop any running services before uninstalling their formulae:
 
-## Repository layout
-
-```text
-Formula/<project>.rb   one formula per project
-scripts/autobump.sh    refresh version and checksums from SHA256SUMS
+```sh
+brew services stop vole
+brew uninstall vole
 ```
+
+After removing all formulae installed from this repository, you can remove the
+tap itself:
+
+```sh
+brew untap rodent-software/homebrew-tap
+```
+
+## Maintaining the tap
+
+Each `Formula/<project>.rb` file pins a release version and the checksums of
+its release artifacts. To update a formula, run the bump script from the
+repository root.
+
+To use the latest release listed on the project's homepage:
+
+```sh
+scripts/autobump.sh vole
+```
+
+To select a release explicitly, pass its tag as the second argument:
+
+```sh
+scripts/autobump.sh vole v0.2.0
+```
+
+The script downloads every artifact referenced by the formula, verifies each
+one against the release's `SHA256SUMS`, and updates the formula only when all
+checksums match. Review the result, then commit and push the change:
+
+```sh
+git diff Formula/vole.rb
+git commit -am "Update vole formula"
+git push
+```
+
+To add another project:
+
+1. Add its formula as `Formula/<project>.rb`.
+2. Publish every artifact referenced by the formula and a `SHA256SUMS` file
+   under `https://rodent.software/<project>/releases/<tag>/artifacts/`.
+3. Add the formula to the [Available formulae](#available-formulae) table.
+
+The bump script updates the formula only; committing and publishing changes
+remain explicit maintainer actions.
