@@ -1,8 +1,9 @@
-# Rodent Software Homebrew Tap
+# Vole Homebrew Tap
 
-This repository provides [Homebrew](https://brew.sh) formulae for Rodent
-Software projects. Formulae install the same prebuilt binaries published with
-each project release and verify them against pinned SHA-256 checksums.
+This repository provides the [Homebrew](https://brew.sh) formula for
+[Vole](https://rodent.software/vole). The formula installs the prebuilt binary
+published with each Vole release and verifies it against the pinned SHA-256
+checksum.
 
 ## Available formulae
 
@@ -14,24 +15,16 @@ Vole supports macOS and Linux on ARM64 and Intel (x86_64) systems.
 
 ## Installation
 
-Install [Homebrew](https://brew.sh), then add the tap. The explicit Git URL is
-required because this repository is hosted on the Rodent Software forge rather
-than GitHub:
+Install [Homebrew](https://brew.sh), then add the tap:
 
 ```sh
-brew tap rodent-software/homebrew-tap https://rodent.software/homebrew-tap.git
+brew tap rodent-software/vole
+brew install vole
 ```
 
-You only need to add the tap once. Install Vole with its fully qualified
-formula name:
-
-```sh
-brew install rodent-software/homebrew-tap/vole
-```
-
-For other formulae, replace `vole` with a name from the table above. To use a
-mirror or a self-hosted copy of the tap, replace the clone URL in the `brew
-tap` command with its public Git URL.
+`brew tap rodent-software/vole` clones
+`https://github.com/rodent-software/homebrew-vole`. The formula downloads
+Vole's release binaries from `https://rodent.software/vole/releases/...`.
 
 ## Upgrading
 
@@ -79,7 +72,7 @@ After removing all formulae installed from this repository, you can remove the
 tap itself:
 
 ```sh
-brew untap rodent-software/homebrew-tap
+brew untap rodent-software/vole
 ```
 
 ## Maintaining the tap
@@ -109,13 +102,6 @@ git diff Formula/vole.rb
 git commit -am "Update vole formula"
 git push
 ```
-
-To add another project:
-
-1. Add its formula as `Formula/<project>.rb`.
-2. Publish every artifact referenced by the formula and a `SHA256SUMS` file
-   under `https://rodent.software/<project>/releases/<tag>/artifacts/`.
-3. Add the formula to the [Available formulae](#available-formulae) table.
 
 The bump script updates the formula only; committing and publishing changes
 remain explicit maintainer actions.

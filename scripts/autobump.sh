@@ -1,8 +1,8 @@
 #! /bin/sh
 # Refresh one project's formula to a published release.
 #
-# This is a shared tap: every Rodent Software project ships its formula here.
-# The formula's version and checksums must agree with the release's own
+# This is the Vole Homebrew tap. The formula's version and checksums must agree
+# with the release's own
 # SHA256SUMS, so this script reads that list for a tag, verifies each asset the
 # formula names against it, and rewrites the version and checksums. It refuses to
 # write a checksum that does not match the downloaded asset, so a bad release or
