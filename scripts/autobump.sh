@@ -1,16 +1,17 @@
 #! /bin/sh
 # Refresh one project's formula to a published release.
 #
-# This is the Vole Homebrew tap. The formula's version and checksums must agree
-# with the release's own
-# SHA256SUMS, so this script reads that list for a tag, verifies each asset the
-# formula names against it, and rewrites the version and checksums. It refuses to
-# write a checksum that does not match the downloaded asset, so a bad release or
-# a typo fails the bump rather than the install.
+# This is the Rodent Software Homebrew tap. The formula's version and checksums
+# must agree with the release's own checksum list, so this script reads the
+# release's SHA256SUMS and SHA256SUMS.darwin lists for a tag, verifies each asset
+# the formula names against them, and rewrites the version and checksums. It
+# refuses to write a checksum that does not match the downloaded asset, so a bad
+# release or a typo fails the bump rather than the install.
 #
 # Usage:
 #   scripts/autobump.sh vole              # the newest tag reachable from the homepage
 #   scripts/autobump.sh vole v0.2.0       # a specific tag
+#   scripts/autobump.sh paca              # a macOS-only formula using SHA256SUMS.darwin
 #
 # It only edits Formula/<project>.rb; commit and push are the caller's job. The
 # asset set is read from the formula's own `url` lines, so a macOS-only project
@@ -72,19 +73,32 @@ if [ -z "$tag" ]; then
 fi
 
 sums=$(mktemp)
-trap 'rm -f "$sums" "${sums}.dl"' 0
+sums_darwin=$(mktemp)
+trap 'rm -f "$sums" "$sums_darwin" "${sums}.dl"' 0
 
-curl_with_retry "$BASE_URL/releases/$tag/artifacts/SHA256SUMS" -o "$sums" ||
-	fail "cannot read SHA256SUMS for $tag"
+fetched_sums=false
+if curl_with_retry "$BASE_URL/releases/$tag/artifacts/SHA256SUMS" -o "$sums" 2>/dev/null; then
+	fetched_sums=true
+else
+	: > "$sums"
+fi
+if curl_with_retry "$BASE_URL/releases/$tag/artifacts/SHA256SUMS.darwin" -o "$sums_darwin" 2>/dev/null; then
+	fetched_sums=true
+else
+	: > "$sums_darwin"
+fi
+[ "$fetched_sums" = true ] || fail "cannot read SHA256SUMS or SHA256SUMS.darwin for $tag"
 
 verify() { # asset
 	name=$1
-	checksum=$(awk -v a="$name" '$2 == a {print $1}' "$sums")
-	[ -n "$checksum" ] || fail "SHA256SUMS for $tag has no $name entry"
+	checksum=$(awk -v a="$name" '$2 == a {print $1}' "$sums" "$sums_darwin" | sort -u)
+	[ -n "$checksum" ] || fail "release checksums for $tag have no $name entry"
+	[ "$(printf '%s\n' "$checksum" | grep -c .)" -eq 1 ] ||
+		fail "release checksums for $tag have conflicting entries for $name"
 	curl_with_retry "$BASE_URL/releases/$tag/artifacts/$name" -o "${sums}.dl" ||
 		fail "cannot download $name for $tag"
 	got=$(sha256 "${sums}.dl")
-	[ "$got" = "$checksum" ] || fail "$name does not match SHA256SUMS (got $got, want $checksum)"
+	[ "$got" = "$checksum" ] || fail "$name does not match release checksums (got $got, want $checksum)"
 	printf '%s\n' "$checksum"
 }
 
