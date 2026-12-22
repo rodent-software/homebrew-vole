@@ -9,13 +9,13 @@
 class Vole < Formula
   desc "Forge that lives in your Git repository"
   homepage "https://rodent.software/vole"
-  version "0.1.0-rc4"
+  version "0.2.0"
   license "Apache-2.0"
 
-  # Release links on the homepage look like <a href="/vole/releases/v0.1.0-rc4">
+  # Release links on the homepage look like <a href="/vole/releases/v0.2.0">
   # — no trailing slash, and pre-releases carry a -rcN suffix. The version group
   # has to admit both, or livecheck finds nothing (and, if it matched only the
-  # numeric part, it would offer 0.1.0 over the pinned 0.1.0-rc4 forever).
+  # numeric part, it would offer 0.2.0 over a pinned pre-release forever).
   livecheck do
     url :homepage
     regex(%r{href=["']?[^"' >]*?/releases/v?(\d+(?:\.\d+)+(?:-[0-9a-z][0-9a-z.]*)?)["' >/]}i)
@@ -31,22 +31,22 @@ class Vole < Formula
   on_macos do
     on_arm do
       url "https://rodent.software/vole/releases/v#{version}/artifacts/vole-darwin-arm64"
-      sha256 "b4645b1e177f5cb0957c11aa3dc0b4de6f92cad6ff00390fc81d360ee8da3f5b"
+      sha256 "be40ab6d1fe5fd8ec19aff0ecdeaa64474f272f0432fd46d2071eea42fa203ca"
     end
     on_intel do
       url "https://rodent.software/vole/releases/v#{version}/artifacts/vole-darwin-amd64"
-      sha256 "4014b6b58dc01e6b85802b2551ab10ad61d73a85af52a7598930692c82d44f84"
+      sha256 "3b25a192f71563aca11f68abe73332b4a713198045257c8effe47c965e4f994b"
     end
   end
 
   on_linux do
     on_arm do
       url "https://rodent.software/vole/releases/v#{version}/artifacts/vole-linux-arm64"
-      sha256 "5c11bd2504d8170eff2de245991693f6cc2b6eddd51abd4dfa276f17b457c794"
+      sha256 "9b19a9b2d019df5173a4547fba3d642455157c5856cd230a9b2e5445cec7419d"
     end
     on_intel do
       url "https://rodent.software/vole/releases/v#{version}/artifacts/vole-linux-amd64"
-      sha256 "baa12605e69ddf5a279b83f6a067c11fcd0bc6d262215af931329f61ef6cbb20"
+      sha256 "66b71708d06410b99ff52c862fbc8df5b4c7928a34a05ac3e0d7b0c73c5041a9"
     end
   end
 

@@ -11,9 +11,9 @@ the project's release and verifies it against the pinned SHA-256 checksum.
 | `vole` | [Vole](https://rodent.software/vole) | A forge that lives in your Git repository |
 | `paca` | [Paca](https://rodent.software/paca) | Fast, ephemeral VMs for sandboxed workflows |
 
-Vole supports macOS and Linux on ARM64 and Intel (x86_64) systems. The Paca
-formula currently installs the Apple silicon macOS binary; use Paca's installer
-or packages for Linux and Intel Macs.
+Vole supports macOS and Linux on ARM64 and Intel (x86_64) systems. Paca
+supports macOS on Apple silicon and Intel Macs; use Paca's installer or packages
+for Linux and Windows.
 
 ## Installation
 
@@ -104,7 +104,7 @@ To select a release explicitly, pass its tag as the second argument:
 
 ```sh
 scripts/autobump.sh vole v0.2.0
-scripts/autobump.sh paca v0.1.0
+scripts/autobump.sh paca v0.2.0
 ```
 
 The script downloads every artifact referenced by the formula, verifies each
